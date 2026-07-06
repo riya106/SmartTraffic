@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartTraffic — Watching the Roads India Hasn't Enforced Yet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream: #FFF7EA;
+    --cream-2: #FFEFD9;
+    --cream-3: #FFE3B4;
+    --ink: #2B1B12;
+    --ink-soft: #6B5544;
+    --ink-faint: #A6907C;
+    --line: rgba(43,27,18,0.13);
+    --marigold: #F4A100;
+    --marigold-dim: rgba(244,161,0,0.16);
+    --rani: #D6336C;
+    --rani-dim: rgba(214,51,108,0.14);
+    --teal: #0F8B8D;
+    --teal-dim: rgba(15,139,141,0.14);
+    --violation: #E63946;
+    --violation-dim: rgba(230,57,70,0.14);
+    --green: #1E8F5F;
+    --green-dim: rgba(30,143,95,0.14);
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--cream);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    overflow-x:hidden;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important;}
+  }
+  a{color:inherit;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  ::selection{background:var(--marigold); color:var(--cream);}
+
+  #splash{
+    position:fixed; inset:0; z-index:1000;
+    background:linear-gradient(180deg, #FFE9C2 0%, #FFDCA0 45%, #FFC978 100%);
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden; transition:opacity 0.7s ease, visibility 0.7s ease;
+  }
+  #splash.hide{opacity:0; visibility:hidden; pointer-events:none;}
+
+  .splash-sun{
+    position:absolute; top:8%; left:50%; transform:translateX(-50%);
+    width:180px; height:180px; border-radius:50%;
+    background:radial-gradient(circle, #FFD35C 0%, #F4A100 70%, rgba(244,161,0,0) 100%);
+    animation:sun-pulse 4s ease-in-out infinite;
+  }
+  @keyframes sun-pulse{0%,100%{transform:translateX(-50%) scale(1); opacity:0.9;} 50%{transform:translateX(-50%) scale(1.08); opacity:1;}}
+
+  .splash-skyline{position:absolute; bottom:180px; left:0; width:100%; height:160px;}
+  .splash-skyline svg{width:100%; height:100%;}
+
+  .splash-road{
+    position:absolute; bottom:0; left:0; width:100%; height:180px;
+    background:linear-gradient(180deg, #4A3A2C 0%, #3A2C20 100%);
+  }
+  .splash-road::before{
+    content:''; position:absolute; top:40px; left:0; width:200%; height:6px;
+    background-image:repeating-linear-gradient(90deg, var(--cream) 0 40px, transparent 40px 80px);
+    animation:road-scroll 1.4s linear infinite;
+  }
+  @keyframes road-scroll{ from{transform:translateX(0);} to{transform:translateX(-80px);} }
+
+  .splash-vehicles{position:absolute; bottom:20px; left:0; width:100%; height:150px; overflow:hidden;}
+  .vehicle{position:absolute; bottom:10px; font-size:2.4rem; animation-timing-function:linear; animation-iteration-count:infinite;}
+  .v1{animation:drive-right 7s infinite; bottom:14px;}
+  .v2{animation:drive-right 10s infinite; animation-delay:1.5s; bottom:8px; font-size:2rem;}
+  .v3{animation:drive-left 9s infinite; bottom:20px;}
+  .v4{animation:drive-right 12s infinite; animation-delay:3s; bottom:6px; font-size:1.8rem;}
+  @keyframes drive-right{ from{left:-10%; transform:scaleX(1);} to{left:110%; transform:scaleX(1);} }
+  @keyframes drive-left{ from{left:110%; transform:scaleX(-1);} to{left:-10%; transform:scaleX(-1);} }
+
+  .honk-burst{
+    position:absolute; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:1rem;
+    color:var(--rani); opacity:0; pointer-events:none;
+  }
+  .honk-burst.show{animation:honk-pop 1.1s ease-out;}
+  @keyframes honk-pop{
+    0%{opacity:0; transform:translateY(0) scale(0.6);}
+    20%{opacity:1; transform:translateY(-10px) scale(1);}
+    100%{opacity:0; transform:translateY(-38px) scale(1.15);}
+  }
+
+  .splash-content{
+    position:relative; z-index:5; text-align:center; max-width:640px; padding:0 24px;
+  }
+  .splash-eyebrow{
+    font-family:'JetBrains Mono',monospace; font-size:0.8rem; letter-spacing:0.1em; text-transform:uppercase;
+    color:#7A3B00; margin-bottom:18px; font-weight:700;
+  }
+  .splash-content h1{
+    font-family:'Space Grotesk',sans-serif; font-weight:700; color:var(--ink);
+    font-size:clamp(2rem, 5vw, 3.4rem); line-height:1.1; letter-spacing:-0.02em; margin-bottom:18px;
+  }
+  .splash-content h1 span{color:var(--rani);}
+  .splash-sub{font-size:1.02rem; color:#5C3A15; margin-bottom:34px; line-height:1.6;}
+  .splash-actions{display:flex; gap:14px; justify-content:center; flex-wrap:wrap; align-items:center;}
+  #sound-toggle{
+    display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.5); border:1px solid rgba(43,27,18,0.2);
+    padding:12px 18px; border-radius:30px; font-size:0.85rem; font-weight:600; cursor:pointer; color:var(--ink);
+    transition:background 0.2s;
+  }
+  #sound-toggle:hover{background:rgba(255,255,255,0.8);}
+  #enter-btn{
+    background:var(--ink); color:var(--cream); border:none; padding:16px 34px; border-radius:30px;
+    font-weight:700; font-size:1rem; cursor:pointer; transition:transform 0.15s, box-shadow 0.15s;
+    font-family:'Space Grotesk',sans-serif;
+  }
+  #enter-btn:hover{transform:translateY(-2px) scale(1.02); box-shadow:0 12px 30px -8px rgba(43,27,18,0.4);}
+
+  nav{
+    position:fixed; top:0; left:0; right:0; z-index:100;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 48px;
+    background:rgba(255,247,234,0.88); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex; align-items:center; gap:10px; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:1.15rem;}
+  .brand-mark{
+    width:22px; height:22px; border-radius:50%; flex-shrink:0;
+    background:conic-gradient(var(--marigold), var(--rani), var(--teal), var(--marigold));
+  }
+  nav .links{display:flex; gap:32px; font-size:0.9rem; color:var(--ink-soft); font-weight:500;}
+  nav .links a{text-decoration:none; transition:color 0.2s;}
+  nav .links a:hover{color:var(--rani);}
+  nav .cta{
+    padding:10px 22px; border-radius:24px; background:var(--ink); color:var(--cream);
+    font-size:0.85rem; text-decoration:none; font-weight:600;
+  }
+
+  .hero{padding:170px 48px 90px; max-width:800px;}
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px; font-family:'JetBrains Mono',monospace; font-size:0.78rem;
+    color:var(--teal); letter-spacing:0.08em; text-transform:uppercase; margin-bottom:22px; font-weight:700;
+    border:1px solid var(--teal); padding:6px 14px; border-radius:20px;
+  }
+  h1{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:clamp(2.4rem, 4.6vw, 3.8rem); line-height:1.08; letter-spacing:-0.02em; margin-bottom:20px;}
+  h1 span{color:var(--rani);}
+  .hero-sub{font-size:1.08rem; line-height:1.65; color:var(--ink-soft); margin-bottom:32px; max-width:560px;}
+  .hero-ticker{display:flex; gap:36px; flex-wrap:wrap;}
+  .ticker-item .num{font-family:'JetBrains Mono',monospace; font-size:1.7rem; font-weight:700; color:var(--ink);}
+  .ticker-item .lbl{font-size:0.76rem; color:var(--ink-faint); margin-top:2px;}
+
+  section{padding:90px 48px; position:relative;}
+  .section-head{max-width:680px; margin-bottom:52px;}
+  .section-num{font-family:'JetBrains Mono',monospace; font-size:0.8rem; color:var(--rani); margin-bottom:12px; font-weight:700; letter-spacing:0.04em;}
+  .section-head h2{font-family:'Space Grotesk',sans-serif; font-size:clamp(1.7rem, 2.8vw, 2.3rem); font-weight:700; letter-spacing:-0.01em; margin-bottom:14px;}
+  .section-head p{color:var(--ink-soft); font-size:1rem; line-height:1.6;}
+
+  .studio{
+    display:grid; grid-template-columns:1.2fr 0.9fr; gap:32px; max-width:1100px;
+  }
+  .studio-frame{
+    position:relative; width:100%; aspect-ratio:16/9; border-radius:14px; overflow:hidden;
+    background:var(--ink); border:3px solid var(--ink);
+  }
+  #demo-video, #overlay-canvas{width:100%; height:100%; object-fit:cover; display:block; position:absolute; inset:0;}
+  #demo-video{display:none;}
+  #overlay-canvas{display:none;}
+  .studio-empty{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:16px; text-align:center; background:linear-gradient(135deg, #2B1B12, #3A2416);
+  }
+  .studio-empty-icon{
+    width:64px; height:64px; border-radius:50%; border:2px dashed rgba(255,247,234,0.4);
+    display:flex; align-items:center; justify-content:center; color:rgba(255,247,234,0.7); font-size:1.3rem;
+  }
+  .studio-empty p{color:rgba(255,247,234,0.75); font-size:0.92rem;}
+  .studio-upload-btn{
+    background:var(--marigold); color:var(--ink); padding:13px 26px; border-radius:24px; font-weight:700;
+    font-size:0.92rem; cursor:pointer; border:none; font-family:'Space Grotesk',sans-serif;
+  }
+  .studio-tag{
+    position:absolute; top:14px; left:14px; background:rgba(43,27,18,0.75); color:var(--cream);
+    font-family:'JetBrains Mono',monospace; font-size:0.68rem; padding:5px 10px; border-radius:20px; z-index:3;
+    display:none;
+  }
+  .studio-tag.show{display:block;}
+
+  .studio-panel{display:flex; flex-direction:column; gap:16px;}
+  .studio-card{
+    background:var(--cream-2); border:1px solid var(--line); border-radius:12px; padding:22px;
+  }
+  .studio-card h3{font-family:'Space Grotesk',sans-serif; font-size:1rem; margin-bottom:10px;}
+  .studio-steps{display:flex; flex-direction:column; gap:10px;}
+  .studio-step{display:flex; align-items:center; gap:10px; font-size:0.87rem; color:var(--ink-faint);}
+  .studio-step .dot{width:8px; height:8px; border-radius:50%; background:var(--ink-faint); flex-shrink:0;}
+  .studio-step.active{color:var(--ink); font-weight:600;}
+  .studio-step.active .dot{background:var(--marigold); animation:pulse-dot 1s ease-in-out infinite;}
+  .studio-step.done{color:var(--green);}
+  .studio-step.done .dot{background:var(--green);}
+  @keyframes pulse-dot{0%,100%{opacity:1;} 50%{opacity:0.3;}}
+
+  .studio-actions{display:flex; flex-direction:column; gap:10px;}
+  .btn-process{
+    background:var(--ink); color:var(--cream); border:none; padding:14px 20px; border-radius:24px;
+    font-weight:700; font-size:0.92rem; cursor:pointer; font-family:'Space Grotesk',sans-serif;
+    transition:transform 0.15s;
+  }
+  .btn-process:hover{transform:translateY(-1px);}
+  .btn-process:disabled{opacity:0.4; cursor:not-allowed; transform:none;}
+  .btn-download{
+    background:var(--green); color:var(--cream); border:none; padding:14px 20px; border-radius:24px;
+    font-weight:700; font-size:0.92rem; cursor:pointer; font-family:'Space Grotesk',sans-serif;
+    text-decoration:none; text-align:center; display:none;
+  }
+  .btn-download.show{display:block;}
+  .studio-hint{font-size:0.8rem; color:var(--ink-faint); line-height:1.55;}
+  .studio-hint code{font-family:'JetBrains Mono',monospace; background:var(--cream-3); padding:2px 6px; border-radius:4px; font-size:0.76rem;}
+  .studio-note{
+    font-size:0.78rem; color:var(--teal); background:var(--teal-dim); padding:10px 14px; border-radius:8px; line-height:1.5;
+  }
+  .studio-progress{ display:none; flex-direction:column; gap:8px; }
+  .studio-progress.show{ display:flex; }
+  .studio-progress-bar-bg{ background:var(--cream-3); border-radius:99px; height:6px; overflow:hidden; }
+  .studio-progress-bar-fill{ height:100%; border-radius:99px; background:var(--marigold); transition:width 0.4s ease; width:0%; }
+  .studio-progress-msg{ font-family:'JetBrains Mono',monospace; font-size:0.74rem; color:var(--ink-soft); }
+
+  .rules-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:20px; max-width:1150px;}
+  .rule-card{
+    background:var(--cream-2); border:1px solid var(--line); border-radius:14px; padding:26px;
+    display:flex; flex-direction:column; gap:14px;
+  }
+  .rule-icon{font-size:1.6rem;}
+  .rule-card h3{font-family:'Space Grotesk',sans-serif; font-size:1.05rem;}
+  .rule-law{font-size:0.85rem; color:var(--ink-soft); line-height:1.55;}
+  .rule-divider{height:1px; background:var(--line); margin:2px 0;}
+  .rule-reality{
+    font-size:0.85rem; color:var(--violation); line-height:1.55; font-weight:500;
+    display:flex; gap:8px; align-items:flex-start;
+  }
+  .rule-reality::before{content:'⚠'; flex-shrink:0;}
+  .rule-fine{
+    font-family:'JetBrains Mono',monospace; font-size:0.75rem; color:var(--ink); background:var(--marigold-dim);
+    padding:6px 10px; border-radius:6px; align-self:flex-start;
+  }
+
+  .feed-wrap{display:grid; grid-template-columns:1.1fr 1fr; gap:28px; max-width:1150px;}
+  .feed-panel{background:var(--cream-2); border:1px solid var(--line); border-radius:12px; overflow:hidden;}
+  .feed-header{display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--line);}
+  .feed-header .title{font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:0.95rem; display:flex; align-items:center; gap:10px;}
+  .live-dot{width:8px; height:8px; border-radius:50%; background:var(--violation); animation:pulse-dot 1.4s ease-in-out infinite;}
+  #feed-list{height:400px; overflow-y:auto; padding:10px;}
+  #feed-list::-webkit-scrollbar{width:6px;}
+  #feed-list::-webkit-scrollbar-thumb{background:var(--line); border-radius:3px;}
+  .feed-card{
+    display:flex; align-items:center; gap:12px; padding:13px; border-radius:8px;
+    background:var(--cream); margin-bottom:8px; border-left:3px solid var(--ink-faint);
+    animation:slide-in 0.4s ease-out;
+  }
+  @keyframes slide-in{from{opacity:0; transform:translateY(-8px);} to{opacity:1; transform:translateY(0);}}
+  .feed-card.helmet{border-left-color:var(--violation);}
+  .feed-card.speed{border-left-color:var(--marigold);}
+  .feed-card.horn{border-left-color:var(--teal);}
+  .feed-icon{width:36px; height:36px; border-radius:8px; display:flex; align-items:center; justify-content:center; background:var(--cream-3); font-size:1.05rem; flex-shrink:0;}
+  .feed-body{flex:1; min-width:0;}
+  .feed-body .ftitle{font-size:0.86rem; font-weight:500;}
+  .feed-body .fmeta{font-family:'JetBrains Mono',monospace; font-size:0.7rem; color:var(--ink-faint); margin-top:2px;}
+  .feed-tag{font-family:'JetBrains Mono',monospace; font-size:0.66rem; padding:4px 8px; border-radius:20px; white-space:nowrap;}
+  .feed-card.helmet .feed-tag{background:var(--violation-dim); color:var(--violation);}
+  .feed-card.speed .feed-tag{background:var(--marigold-dim); color:#966600;}
+  .feed-card.horn .feed-tag{background:var(--teal-dim); color:var(--teal);}
+
+  .stat-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:14px; align-content:start;}
+  .stat-box{background:var(--cream-2); border:1px solid var(--line); border-radius:12px; padding:22px;}
+  .stat-box .big{font-family:'JetBrains Mono',monospace; font-size:2rem; font-weight:700;}
+  .stat-box .cap{font-size:0.78rem; color:var(--ink-soft); margin-top:6px;}
+
+  .bar-chart{display:flex; flex-direction:column; gap:18px; max-width:700px;}
+  .bar-row{display:grid; grid-template-columns:150px 1fr 60px; align-items:center; gap:16px;}
+  .bar-label{font-size:0.85rem; color:var(--ink-soft); font-family:'JetBrains Mono',monospace;}
+  .bar-track{height:10px; background:var(--cream-3); border-radius:5px; overflow:hidden;}
+  .bar-fill{height:100%; border-radius:5px; width:0%; transition:width 1.4s cubic-bezier(.2,.8,.2,1);}
+  .bar-fill.ours{background:linear-gradient(90deg, var(--rani), var(--marigold));}
+  .bar-fill.stock{background:var(--ink-faint);}
+  .bar-val{font-family:'JetBrains Mono',monospace; font-size:0.9rem; font-weight:700; text-align:right;}
+
+  .acoustic-wrap{display:grid; grid-template-columns:1fr 320px; gap:28px; max-width:1150px;}
+  .waveform-panel{background:var(--cream-2); border:1px solid var(--line); border-radius:12px; padding:22px; display:flex; flex-direction:column; gap:14px;}
+  #wave-canvas{width:100%; height:170px; display:block; border-radius:8px; background:var(--ink);}
+  .db-meter{background:var(--cream-2); border:1px solid var(--line); border-radius:12px; padding:22px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;}
+  .db-ring{position:relative; width:160px; height:160px;}
+  .db-ring svg{width:100%; height:100%; transform:rotate(-90deg);}
+  .db-value{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;}
+  .db-value .n{font-family:'JetBrains Mono',monospace; font-size:1.9rem; font-weight:700;}
+  .db-value .u{font-size:0.68rem; color:var(--ink-faint);}
+  .threshold-note{font-size:0.8rem; color:var(--ink-soft); text-align:center; line-height:1.5;}
+
+  .roadmap{display:flex; flex-direction:column; border-top:1px solid var(--line); max-width:1150px;}
+  .road-row{display:grid; grid-template-columns:200px 1fr 120px; gap:20px; padding:22px 0; border-bottom:1px solid var(--line); align-items:center;}
+  .road-row .rlabel{font-family:'JetBrains Mono',monospace; font-size:0.78rem; color:var(--ink-faint);}
+  .road-row .rtitle{font-size:0.98rem; font-weight:500;}
+  .road-status{font-family:'JetBrains Mono',monospace; font-size:0.7rem; padding:5px 12px; border-radius:20px; text-align:center; white-space:nowrap;}
+  .road-status.live{background:var(--green-dim); color:var(--green);}
+  .road-status.progress{background:var(--marigold-dim); color:#966600;}
+  .road-status.planned{background:var(--cream-3); color:var(--ink-faint);}
+
+  footer{padding:50px 48px 36px; border-top:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:18px;}
+  footer .fbrand{font-family:'Space Grotesk',sans-serif; font-weight:700;}
+  footer .flinks{display:flex; gap:26px; font-size:0.85rem; color:var(--ink-soft);}
+  footer .flinks a{text-decoration:none;}
+  footer .flinks a:hover{color:var(--rani);}
+  footer .fnote{font-size:0.76rem; color:var(--ink-faint); font-family:'JetBrains Mono',monospace;}
+
+  @media (max-width: 960px){
+    .studio, .feed-wrap, .acoustic-wrap{grid-template-columns:1fr;}
+    .rules-grid{grid-template-columns:1fr;}
+    nav .links{display:none;}
+    section{padding:64px 22px;}
+    .hero{padding:150px 22px 60px;}
+    .road-row{grid-template-columns:1fr; gap:6px;}
+  }
+  a:focus-visible, button:focus-visible{outline:2px solid var(--rani); outline-offset:2px;}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="splash-sun"></div>
+  <div class="splash-skyline">
+    <svg viewBox="0 0 1200 160" preserveAspectRatio="none">
+      <rect x="0" y="60" width="90" height="100" fill="#0F8B8D" opacity="0.55"></rect>
+      <rect x="80" y="30" width="60" height="130" fill="#D6336C" opacity="0.5"></rect>
+      <circle cx="180" cy="55" r="25" fill="#F4A100" opacity="0.55"></circle>
+      <rect x="150" y="55" width="70" height="105" fill="#F4A100" opacity="0.45"></rect>
+      <rect x="230" y="45" width="50" height="115" fill="#0F8B8D" opacity="0.45"></rect>
+      <rect x="980" y="40" width="55" height="120" fill="#D6336C" opacity="0.45"></rect>
+      <circle cx="1060" cy="60" r="22" fill="#F4A100" opacity="0.5"></circle>
+      <rect x="1030" y="60" width="65" height="100" fill="#F4A100" opacity="0.45"></rect>
+      <rect x="1100" y="50" width="60" height="110" fill="#0F8B8D" opacity="0.5"></rect>
+    </svg>
+  </div>
+  <div class="splash-road"></div>
+  <div class="splash-vehicles" id="splash-vehicles">
+    <div class="vehicle v1">🚌</div>
+    <div class="vehicle v2">🛺</div>
+    <div class="vehicle v3">🚛</div>
+    <div class="vehicle v4">🏍️</div>
+  </div>
+
+  <div class="splash-content">
+    <div class="splash-eyebrow">India's loudest, least-enforced streets</div>
+    <h1>Every road has a law.<br>Almost none of them are <span>heard.</span></h1>
+    <p class="splash-sub">Honking, speeding, riding without a helmet — all written into the Motor Vehicles Act, all ignored every single day. SmartTraffic watches what enforcement doesn't.</p>
+    <div class="splash-actions">
+      <div id="sound-toggle">🔈 <span id="sound-label">Sound off</span></div>
+      <button id="enter-btn">Enter SmartTraffic →</button>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <div class="brand"><span class="brand-mark"></span>SmartTraffic</div>
+  <div class="links">
+    <a href="#studio">Upload</a>
+    <a href="#rules">Rules vs Reality</a>
+    <a href="#feed">Live Feed</a>
+    <a href="#performance">Performance</a>
+    <a href="#acoustic">Acoustic</a>
+  </div>
+  <a class="cta" href="https://huggingface.co/RiyaTyagi/smarttraffic-ai" target="_blank" rel="noopener">View Model</a>
+</nav>
+
+<section class="hero">
+  <div class="eyebrow">Live on Hugging Face</div>
+  <h1>Watching every road<br>India hasn't <span>enforced</span> yet.</h1>
+  <p class="hero-sub">A fine-tuned YOLOv8 vision model paired with an acoustic detection pipeline — reading vehicles, speed, horns and helmet compliance from ordinary traffic camera footage, tuned specifically for Indian roads.</p>
+  <div class="hero-ticker">
+    <div class="ticker-item"><div class="num">90.2%</div><div class="lbl">mAP50 · Indian vehicle classes</div></div>
+    <div class="ticker-item"><div class="num">6,638</div><div class="lbl">labeled training images</div></div>
+    <div class="ticker-item"><div class="num">7</div><div class="lbl">vehicle classes tracked</div></div>
+  </div>
+</section>
+
+<section id="studio">
+  <div class="section-head">
+    <div class="section-num">01 — Try It</div>
+    <h2>Upload a clip, watch it get read</h2>
+    <p>Drop in traffic footage. SmartTraffic-YOLO runs real detection on your video and gives you an annotated clip to download.</p>
+  </div>
+  <div class="studio">
+    <div class="studio-frame" id="studio-frame">
+      <video id="demo-video" muted playsinline controls></video>
+      <canvas id="overlay-canvas"></canvas>
+      <div class="studio-tag" id="studio-tag">PROCESSING</div>
+      <div class="studio-empty" id="studio-empty">
+        <div class="studio-empty-icon">▶</div>
+        <p>No footage loaded yet</p>
+        <label class="studio-upload-btn" for="video-input" style="cursor:pointer;">Upload a video</label>
+      </div>
+    </div>
+    <input type="file" id="video-input" accept="video/*" style="display:none;">
+
+    <div class="studio-panel">
+      <div class="studio-card">
+        <h3>Pipeline</h3>
+        <div class="studio-steps" id="studio-steps">
+          <div class="studio-step" data-step="0"><span class="dot"></span>Load Model</div>
+          <div class="studio-step" data-step="1"><span class="dot"></span>Audio Analysis</div>
+          <div class="studio-step" data-step="2"><span class="dot"></span>Detect Vehicles</div>
+          <div class="studio-step" data-step="3"><span class="dot"></span>Generate Report</div>
+        </div>
+      </div>
+      <div class="studio-progress" id="studio-progress">
+        <div class="studio-progress-bar-bg"><div class="studio-progress-bar-fill" id="studio-progress-fill"></div></div>
+        <div class="studio-progress-msg" id="studio-progress-msg">Starting…</div>
+      </div>
+      <div class="studio-actions">
+        <button class="btn-process" id="process-btn" disabled>Process video</button>
+        <a class="btn-download" id="download-link">⬇ Download processed clip</a>
+      </div>
+      <p class="studio-hint">Runs your fine-tuned <code>best.pt</code> model on the server — real detections, not a preview.</p>
+    </div>
+  </div>
+</section>
+
+<section id="rules">
+  <div class="section-head">
+    <div class="section-num">02 — On Paper vs On the Road</div>
+    <h2>The rules already exist. Enforcement doesn't.</h2>
+    <p>India's Motor Vehicles Act already covers exactly what SmartTraffic detects — the gap has never been law, it's been visibility.</p>
+  </div>
+  <div class="rules-grid">
+    <div class="rule-card">
+      <div class="rule-icon">🔊</div>
+      <h3>Horns &amp; silence zones</h3>
+      <p class="rule-law">Section 194F bars needless or continuous honking, and honking is banned outright within 100m of hospitals, courts and schools.</p>
+      <div class="rule-divider"></div>
+      <p class="rule-reality">In one full year, a major metro booked fewer than 100 people for honking in banned zones — despite it being a daily occurrence on nearly every stretch of road near a hospital or school.</p>
+      <div class="rule-fine">₹1,000 first offence · ₹2,000 repeat</div>
+    </div>
+    <div class="rule-card">
+      <div class="rule-icon">⛑️</div>
+      <h3>Helmet compliance</h3>
+      <p class="rule-law">Section 129 requires every rider and pillion over age 4 to wear a strapped, BIS-certified helmet — no exceptions beyond turbaned Sikh riders.</p>
+      <div class="rule-divider"></div>
+      <p class="rule-reality">Roughly two out of every three two-wheeler riders killed in accidents nationwide were not wearing a helmet at the time.</p>
+      <div class="rule-fine">₹1,000 + 3-month licence suspension</div>
+    </div>
+    <div class="rule-card">
+      <div class="rule-icon">⚡</div>
+      <h3>Speed limits</h3>
+      <p class="rule-law">Speed limits are posted on nearly every stretch of Indian road, urban and highway alike, under state motor vehicle rules.</p>
+      <div class="rule-divider"></div>
+      <p class="rule-reality">Over-speeding is now involved in roughly seven out of every ten road accident deaths in the country, the single largest contributing factor by far.</p>
+      <div class="rule-fine">₹1,000–2,000 for light vehicles</div>
+    </div>
+  </div>
+</section>
+
+<section id="feed">
+  <div class="section-head">
+    <div class="section-num">03 — Results</div>
+    <h2>What the last analysis found</h2>
+    <p>Real output from your most recently processed video — horn events and vehicle stats, straight from the model.</p>
+  </div>
+  <div class="feed-wrap">
+    <div class="feed-panel">
+      <div class="feed-header">
+        <div class="title"><span class="live-dot"></span>Horn / noise timeline</div>
+        <span class="mono" style="font-size:0.72rem;color:var(--ink-faint);" id="feed-source">no video processed yet</span>
+      </div>
+      <div id="feed-list">
+        <div style="padding:20px; color:var(--ink-faint); font-size:0.85rem;">Upload and process a video above to see real results here.</div>
+      </div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="big" id="stat-total">—</div><div class="cap">Total vehicles detected</div></div>
+      <div class="stat-box"><div class="big" id="stat-accuracy">90.2%</div><div class="cap">Detection accuracy (mAP50)</div></div>
+      <div class="stat-box"><div class="big" id="stat-speed">—</div><div class="cap">Average speed</div></div>
+      <div class="stat-box"><div class="big" id="stat-horn">—</div><div class="cap">Horn violations</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="performance">
+  <div class="section-head">
+    <div class="section-num">04 — Benchmark</div>
+    <h2>Built for Indian roads, not generic ones</h2>
+    <p>Stock detection models miss the vehicle mix that defines Indian streets. SmartTraffic closes that gap.</p>
+  </div>
+  <div class="bar-chart" id="bar-chart">
+    <div class="bar-row">
+      <div class="bar-label">SmartTraffic-YOLO</div>
+      <div class="bar-track"><div class="bar-fill ours" data-target="90.2"></div></div>
+      <div class="bar-val">90.2%</div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-label">Stock YOLOv8</div>
+      <div class="bar-track"><div class="bar-fill stock" data-target="1.0"></div></div>
+      <div class="bar-val">1.0%</div>
+    </div>
+  </div>
+</section>
+
+<section id="acoustic">
+  <div class="section-head">
+    <div class="section-num">05 — Acoustic Pipeline</div>
+    <h2>Horns leave a signature, not just a sound</h2>
+    <p>The Librosa-based pipeline reads RMS energy, spectral centroid and zero-crossing rate together to flag horn events. The panel below is an illustrative concept animation, not a live microphone feed — real values come from the Results section above once you process a video.</p>
+  </div>
+  <div class="acoustic-wrap">
+    <div class="waveform-panel">
+      <span class="mono" style="font-size:0.72rem;color:var(--ink-faint);">CONCEPT ANIMATION — not live audio</span>
+      <canvas id="wave-canvas"></canvas>
+      <span class="mono" style="font-size:0.72rem;color:var(--ink-faint);" id="wave-status">Illustrative only</span>
+    </div>
+    <div class="db-meter">
+      <div class="db-ring">
+        <svg viewBox="0 0 170 170">
+          <circle cx="85" cy="85" r="70" fill="none" stroke="var(--cream-3)" stroke-width="12"></circle>
+          <circle id="db-arc" cx="85" cy="85" r="70" fill="none" stroke="var(--marigold)" stroke-width="12" stroke-linecap="round" stroke-dasharray="440" stroke-dashoffset="440"></circle>
+        </svg>
+        <div class="db-value"><span class="n" id="db-num">62</span><span class="u">dB (illustrative)</span></div>
+      </div>
+      <p class="threshold-note">Violation threshold: <strong>85 dB</strong><br>Real average noise from your last processed video appears in Results above.</p>
+    </div>
+  </div>
+</section>
+
+<section id="roadmap">
+  <div class="section-head">
+    <div class="section-num">06 — Roadmap</div>
+    <h2>Still early. Still moving.</h2>
+    <p>This is an evolving research project, not a finished product.</p>
+  </div>
+  <div class="roadmap">
+    <div class="road-row"><div class="rlabel">SHIPPED</div><div class="rtitle">Vehicle detection, speed estimation, horn violation detection</div><div class="road-status live">Live</div></div>
+    <div class="road-row"><div class="rlabel">IN PROGRESS</div><div class="rtitle">Dedicated helmet-compliance model — retraining for higher accuracy</div><div class="road-status progress">In progress</div></div>
+    <div class="road-row"><div class="rlabel">IN PROGRESS</div><div class="rtitle">Expanding dataset across more Indian cities</div><div class="road-status progress">In progress</div></div>
+    <div class="road-row"><div class="rlabel">PLANNED</div><div class="rtitle">Formal research paper — targeting arXiv and IEEE ITSC</div><div class="road-status planned">Planned</div></div>
+  </div>
+</section>
+
+<footer>
+  <div class="fbrand">SmartTraffic</div>
+  <div class="flinks">
+    <a href="https://huggingface.co/RiyaTyagi/smarttraffic-ai" target="_blank" rel="noopener">Hugging Face</a>
+    <a href="#studio">Upload</a>
+    <a href="#roadmap">Roadmap</a>
+  </div>
+  <div class="fnote">BUILT FOR INDIAN ROADS</div>
+</footer>
+
+<script>
+(function(){
+  let audioCtx = null;
+  let soundOn = false;
+  const soundToggle = document.getElementById('sound-toggle');
+  const soundLabel = document.getElementById('sound-label');
+  const enterBtn = document.getElementById('enter-btn');
+  const splash = document.getElementById('splash');
+  const vehiclesWrap = document.getElementById('splash-vehicles');
+
+  function ensureAudio(){
+    if(!audioCtx){ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    if(audioCtx.state === 'suspended'){ audioCtx.resume(); }
+  }
+
+  function playHonk(){
+    if(!soundOn) return;
+    ensureAudio();
+    const now = audioCtx.currentTime;
+    [420, 340].forEach((freq, i)=>{
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.12, now + 0.02 + i*0.05);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35 + i*0.05);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(now + i*0.05);
+      osc.stop(now + 0.4 + i*0.05);
+    });
+  }
+
+  soundToggle.addEventListener('click', ()=>{
+    soundOn = !soundOn;
+    ensureAudio();
+    soundLabel.textContent = soundOn ? 'Sound on' : 'Sound off';
+    soundToggle.querySelector('span') && (soundToggle.firstChild.textContent = soundOn ? '🔊 ' : '🔈 ');
+    if(soundOn) playHonk();
+  });
+
+  enterBtn.addEventListener('click', ()=>{
+    playHonk();
+    splash.classList.add('hide');
+    document.body.style.overflow = 'auto';
+    setTimeout(()=>{ splash.style.display = 'none'; }, 750);
+  });
+
+  function randomHonkBurst(){
+    if(splash.classList.contains('hide')) return;
+    const burst = document.createElement('div');
+    burst.className = 'honk-burst show';
+    burst.textContent = 'HONK!';
+    burst.style.left = (10 + Math.random()*75) + '%';
+    burst.style.bottom = (20 + Math.random()*60) + 'px';
+    vehiclesWrap.appendChild(burst);
+    if(soundOn) playHonk();
+    setTimeout(()=> burst.remove(), 1200);
+    setTimeout(randomHonkBurst, 1800 + Math.random()*1800);
+  }
+  setTimeout(randomHonkBurst, 1500);
+
+  document.body.style.overflow = 'hidden';
+})();
+
+(function(){
+  const video        = document.getElementById('demo-video');
+  const empty        = document.getElementById('studio-empty');
+  const tag           = document.getElementById('studio-tag');
+  const input         = document.getElementById('video-input');
+  const processBtn    = document.getElementById('process-btn');
+  const downloadLink  = document.getElementById('download-link');
+  const steps         = Array.from(document.querySelectorAll('.studio-step'));
+  const progressWrap  = document.getElementById('studio-progress');
+  const progressFill  = document.getElementById('studio-progress-fill');
+  const progressMsg   = document.getElementById('studio-progress-msg');
+
+  let selectedFile = null;
+  let currentJobId = null;
+  let pollTimer    = null;
+
+  input.addEventListener('change', (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    selectedFile = file;
+    const url = URL.createObjectURL(file);
+    video.src = url;
+    video.style.display = 'block';
+    empty.style.display = 'none';
+    processBtn.disabled = false;
+  });
+
+  function setStep(n){
+    steps.forEach((s, idx)=>{
+      s.classList.remove('active','done');
+      if(idx < n) s.classList.add('done');
+      if(idx === n) s.classList.add('active');
+    });
+  }
+
+  processBtn.addEventListener('click', async ()=>{
+    if(!selectedFile) return;
+    processBtn.disabled = true;
+    downloadLink.classList.remove('show');
+    tag.classList.add('show');
+    progressWrap.classList.add('show');
+    setStep(0);
+
+    const fd = new FormData();
+    fd.append('video', selectedFile);
+
+    try{
+      const res  = await fetch('/upload', { method:'POST', body: fd });
+      const data = await res.json();
+      if(data.error) throw new Error(data.error);
+      currentJobId = data.job_id;
+      pollTimer = setInterval(pollStatus, 1200);
+    }catch(err){
+      alert('Upload failed: ' + err.message);
+      resetStudio();
+    }
+  });
+
+  async function pollStatus(){
+    try{
+      const res  = await fetch(`/status/${currentJobId}`);
+      const data = await res.json();
+
+      progressFill.style.width = data.progress + '%';
+      progressMsg.textContent  = `${data.progress}% — ${data.message || ''}`;
+
+      const msg = (data.message || '').toLowerCase();
+      if(msg.includes('model'))  setStep(0);
+      if(msg.includes('audio'))  setStep(1);
+      if(msg.includes('detect')) setStep(2);
+      if(data.progress > 90)     setStep(3);
+
+      if(data.status === 'done'){
+        clearInterval(pollTimer);
+        setStep(4);
+        onDone(data);
+      }else if(data.status === 'error'){
+        clearInterval(pollTimer);
+        alert('Processing error:\n' + data.message);
+        resetStudio();
+      }
+    }catch(e){ /* retry next tick */ }
+  }
+
+  function onDone(data){
+    processBtn.disabled = false;
+    if(data.output_file){
+      downloadLink.href = `/download/${data.output_file}`;
+      downloadLink.download = data.output_file;
+      downloadLink.classList.add('show');
+    }
+    renderResults(data.stats || {}, currentJobId);
+  }
+
+  function resetStudio(){
+    processBtn.disabled = false;
+    progressWrap.classList.remove('show');
+    tag.classList.remove('show');
+  }
+})();
+
+function renderResults(s, jobId){
+  document.getElementById('feed-source').textContent = `job ${jobId}`;
+  document.getElementById('stat-total').textContent  = s.total_vehicles  ?? '—';
+  document.getElementById('stat-speed').textContent  = (s.avg_speed ?? '—') + (s.avg_speed !== undefined ? ' km/h' : '');
+  document.getElementById('stat-horn').textContent   = s.horn_violations ?? '—';
+
+  const feedList = document.getElementById('feed-list');
+  const timeline = s.horn_timeline || [];
+  if(timeline.length === 0){
+    feedList.innerHTML = '<div style="padding:20px; color:var(--ink-faint); font-size:0.85rem;">No horn events detected in this video.</div>';
+    return;
+  }
+  feedList.innerHTML = timeline.map(ev => `
+    <div class="feed-card horn">
+      <div class="feed-icon">🔊</div>
+      <div class="feed-body">
+        <div class="ftitle">Horn event at ${ev.timestamp}s</div>
+        <div class="fmeta">${ev.db} dB</div>
+      </div>
+      <div class="feed-tag">HORN</div>
+    </div>
+  `).join('');
+}
+
+const bars = document.querySelectorAll('.bar-fill');
+const barObserver = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{ if(e.isIntersecting){ bars.forEach(b=> b.style.width = b.dataset.target + '%'); barObserver.disconnect(); } });
+},{threshold:0.4});
+barObserver.observe(document.getElementById('bar-chart'));
+
+const wCanvas = document.getElementById('wave-canvas');
+const wCtx = wCanvas.getContext('2d');
+function resizeWave(){ wCanvas.width = wCanvas.clientWidth * devicePixelRatio; wCanvas.height = wCanvas.clientHeight * devicePixelRatio; wCtx.scale(devicePixelRatio, devicePixelRatio); }
+resizeWave();
+let phase=0, dbLevel=60, dbTarget=60;
+const dbNum = document.getElementById('db-num');
+const dbArc = document.getElementById('db-arc');
+function drawWave(){
+  const w=wCanvas.clientWidth, h=wCanvas.clientHeight;
+  wCtx.clearRect(0,0,w,h);
+  wCtx.strokeStyle = dbLevel>85 ? '#E63946' : '#F4A100';
+  wCtx.lineWidth = 2;
+  wCtx.beginPath();
+  const amp = (dbLevel/100)*(h/2-10);
+  for(let x=0;x<w;x++){
+    const y = h/2 + Math.sin((x*0.04)+phase)*amp*Math.sin((x*0.008)+phase*0.5);
+    if(x===0) wCtx.moveTo(x,y); else wCtx.lineTo(x,y);
+  }
+  wCtx.stroke();
+  phase += 0.12;
+}
+function tickDb(){ dbTarget = Math.random()<0.08 ? 86+Math.random()*12 : 55+Math.random()*25; }
+setInterval(tickDb, 1800);
+function animateWave(){
+  dbLevel += (dbTarget-dbLevel)*0.08;
+  drawWave();
+  const pct = Math.min(dbLevel/110,1);
+  const circumference = 440;
+  dbArc.style.strokeDashoffset = circumference - (circumference*pct);
+  dbArc.style.stroke = dbLevel>85 ? '#E63946' : '#F4A100';
+  dbNum.textContent = Math.round(dbLevel);
+  dbNum.style.color = dbLevel>85 ? '#E63946' : '#2B1B12';
+  requestAnimationFrame(animateWave);
+}
+animateWave();
+window.addEventListener('resize', resizeWave);
+</script>
+
+</body>
+</html>
